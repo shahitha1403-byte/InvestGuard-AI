@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>INVESTGUARD AI - TRUSTPATH</title>
+
+<link rel="stylesheet" href="/static/style.css">
+
+</head>
+
+<body>
+
+<header>
+
+    <h1>🛡️ INVESTGUARD AI</h1>
+
+    <h2>TRUSTPATH</h2>
+
+    <p>Pause. Verify. Decide. Report.</p>
+
+    <p>Investor Protection & Digital Safety Platform</p>
+
+</header>
+
+
+<main>
+
+<!-- DASHBOARD -->
+
+<section class="dashboard">
+
+    <div class="card">
+
+        <h3>Total Scans</h3>
+
+        <h1 id="totalScans">0</h1>
+
+    </div>
+
+
+    <div class="card high-card">
+
+        <h3>High Risk</h3>
+
+        <h1 id="highRisk">0</h1>
+
+    </div>
+
+
+    <div class="card medium-card">
+
+        <h3>Medium Risk</h3>
+
+        <h1 id="mediumRisk">0</h1>
+
+    </div>
+
+
+    <div class="card low-card">
+
+        <h3>Low Risk</h3>
+
+        <h1 id="lowRisk">0</h1>
+
+    </div>
+
+</section>
+
+
+<!-- SCANNER -->
+
+<section class="panel">
+
+    <h2>🔍 Investment Risk Scanner</h2>
+
+    <p>
+        Paste an investment message or suspicious offer.
+    </p>
+
+    <textarea
+        id="investmentMessage"
+        placeholder="Paste your investment message here..."
+        maxlength="10000">
+    </textarea>
+
+    <div class="buttons">
+
+        <button onclick="scanMessage()">
+            ANALYZE INVESTMENT
+        </button>
+
+        <button class="clear" onclick="clearInput()">
+            CLEAR
+        </button>
+
+    </div>
+
+    <p id="status"></p>
+
+</section>
+
+
+<!-- RESULT -->
+
+<section class="panel" id="resultSection" hidden>
+
+    <h2>📊 Risk Analysis Result</h2>
+
+    <div class="result-box">
+
+        <h3>Risk Score</h3>
+
+        <h1 id="riskScore">0/100</h1>
+
+        <h2 id="riskLevel">LOW</h2>
+
+    </div>
+
+    <h3>⚠️ Risk Warnings</h3>
+
+    <ul id="warningList"></ul>
+
+    <h3>🛡️ Recommendation</h3>
+
+    <p id="recommendation"></p>
+
+    <p id="disclaimer" class="disclaimer"></p>
+
+</section>
+
+
+<!-- HISTORY -->
+
+<section class="panel">
+
+    <div class="history-heading">
+
+        <h2>📋 Investment Scans History</h2>
+
+        <button onclick="loadHistory()">
+            REFRESH HISTORY
+        </button>
+
+    </div>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>ID</th>
+
+                    <th>Investment Message</th>
+
+                    <th>Score</th>
+
+                    <th>Risk Level</th>
+
+                    <th>Warnings</th>
+
+                    <th>Date</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody id="historyTable">
+
+                <tr>
+                    <td colspan="6">Loading history...</td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <button class="download" onclick="downloadReport()">
+
+        DOWNLOAD CSV REPORT
+
+    </button>
+
+</section>
+
+
+<!-- SAFETY CENTER -->
+
+<section class="panel">
+
+    <h2>🛡️ Investor Safety Center</h2>
+
+    <p>Verify investment information using official resources.</p>
+
+    <p>
+        <a href="https://investor.sebi.gov.in/" target="_blank" rel="noopener">
+            SEBI Investor Portal
+        </a>
+    </p>
+
+    <p>
+        <a href="https://scores.sebi.gov.in/" target="_blank" rel="noopener">
+            SEBI SCORES
+        </a>
+    </p>
+
+    <p>
+        Cyber Financial Fraud Helpline: <b>1930</b>
+    </p>
+
+</section>
+
+</main>
+
+
+<footer>
+
+    <p>
+        INVESTGUARD AI – TRUSTPATH |
+        Investor Protection & Digital Safety
+    </p>
+
+    <p>
+        Prototype only. Risk scores are heuristic,
+        not verified probabilities.
+    </p>
+
+</footer>
+
+
+<script>
+
+// -------------------------
+// SCAN MESSAGE
+// -------------------------
+
+async function scanMessage() {
+
+    const message =
+        document.getElementById("investmentMessage").value.trim();
+
+    const status =
+        document.getElementById("status");
+
+    if (!message) {
+
+        status.textContent =
+            "Please enter an investment message.";
+
+        return;
+
+    }
+
+    status.textContent = "Analyzing investment message...";
+
+    try {
+
+        const response = await fetch("/scan", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                message: message
+            })
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+
+            status.textContent = data.error || "Scan failed.";
+
+            return;
+
+        }
+
+        document.getElementById("resultSection").hidden = false;
+
+        document.getElementById("riskScore").textContent =
+            data.score + "/100";
+
+        const riskElement =
+            document.getElementById("riskLevel");
+
+        riskElement.textContent = data.risk;
+
+        riskElement.className =
+            "risk-" + data.risk.toLowerCase();
+
+        const warningList =
+            document.getElementById("warningList");
+
+        warningList.replaceChildren();
+
+        data.warnings.forEach(function(warning) {
+
+            const li = document.createElement("li");
+
+            li.textContent = warning;
+
+            warningList.appendChild(li);
+
+        });
+
+        document.getElementById("recommendation").textContent =
+            data.recommendation;
+
+        document.getElementById("disclaimer").textContent =
+            data.disclaimer;
+
+        status.textContent = "Analysis completed successfully.";
+
+        await loadSummary();
+
+        await loadHistory();
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        status.textContent =
+            "Unable to connect to server.";
+
+    }
+
+}
+
+
+// -------------------------
+// LOAD SUMMARY
+// -------------------------
+
+async function loadSummary() {
+
+    try {
+
+        const response = await fetch("/summary");
+
+        if (!response.ok) {
+            throw new Error("Summary failed");
+        }
+
+        const data = await response.json();
+
+        document.getElementById("totalScans").textContent =
+            data.total;
+
+        document.getElementById("highRisk").textContent =
+            data.high;
+
+        document.getElementById("mediumRisk").textContent =
+            data.medium;
+
+        document.getElementById("lowRisk").textContent =
+            data.low;
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+    }
+
+}
+
+
+// -------------------------
+// LOAD HISTORY
+// -------------------------
+
+async function loadHistory() {
+
+    const table =
+        document.getElementById("historyTable");
+
+    try {
+
+        const response = await fetch("/history");
+
+        if (!response.ok) {
+            throw new Error("History failed");
+        }
+
+        const records = await response.json();
+
+        table.replaceChildren();
+
+        if (records.length === 0) {
+
+            const row = document.createElement("tr");
+
+            const cell = document.createElement("td");
+
+            cell.colSpan = 6;
+
+            cell.textContent = "No investment scans available.";
+
+            row.appendChild(cell);
+
+            table.appendChild(row);
+
+            return;
+
+        }
+
+        records.forEach(function(record) {
+
+            const row = document.createElement("tr");
+
+            const values = [
+
+                record.id,
+
+                record.message,
+
+                record.score + "/100",
+
+                record.risk,
+
+                Array.isArray(record.warnings)
+                    ? record.warnings.join(", ")
+                    : record.warnings,
+
+                record.created_at
+
+            ];
+
+            values.forEach(function(value, index) {
+
+                const cell = document.createElement("td");
+
+                cell.textContent = value ?? "";
+
+                if (index === 3) {
+
+                    cell.className =
+                        "risk-" + String(record.risk).toLowerCase();
+
+                }
+
+                row.appendChild(cell);
+
+            });
+
+            table.appendChild(row);
+
+        });
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        table.innerHTML = `
+            <tr>
+                <td colspan="6">
+                    Unable to load investment history.
+                </td>
+            </tr>
+        `;
+
+    }
+
+}
+
+
+// -------------------------
+// CLEAR
+// -------------------------
+
+function clearInput() {
+
+    document.getElementById("investmentMessage").value = "";
+
+    document.getElementById("status").textContent = "";
+
+    document.getElementById("resultSection").hidden = true;
+
+}
+
+
+// -------------------------
+// DOWNLOAD REPORT
+// -------------------------
+
+function downloadReport() {
+
+    window.location.href = "/download-report";
+
+}
+
+
+// -------------------------
+// INITIAL LOAD
+// -------------------------
+
+window.addEventListener("DOMContentLoaded", function() {
+
+    loadSummary();
+
+    loadHistory();
+
+});
+
+</script>
+
+</body>
+
+</html>
